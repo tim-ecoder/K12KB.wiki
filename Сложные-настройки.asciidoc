@@ -172,5 +172,20 @@
   "alt-more-variants" : "₽₴₩£₪¥$€",
   "alt-shift-more-variants" : "₽₴₩£₪¥$€"
 ----
+## (v2.3+) Кастомизация ядровых констант
+#### Вся механика с файлом аналогична раскладкам (см. выше)
+.keyboard_core.json
+[source,javascript]
+----
+  "time-short-press" : 200,
+  "time-double-press" : 400,
+  "time-long-press" : 300,
+  "time-long-after-short-press" : 600,
+  "time-wait-gesture-upon-key0-hold" : 1000,
+  "gesture-finger-press-radius" : 45,
+  "gesture-motion-base-sensitivity" : 48,
+  "gesture-row4-begin-y" : 425,
+  "gesture-row1-begin-y" : 25
+----
 
 
