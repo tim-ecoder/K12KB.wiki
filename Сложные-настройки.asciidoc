@@ -172,11 +172,25 @@
   "alt-more-variants" : "₽₴₩£₪¥$€",
   "alt-shift-more-variants" : "₽₴₩£₪¥$€"
 ----
+
+### Важно! Для разных раскладок можно сделать свою механику клавиатуры
+----
+{
+  "options-name" : "Pocket Русский",
+  "keyboard-mapping" : "pocket_russian_hw",
+  "icon-lowercase" : "ic_rus_small",
+  "icon-first-shift" : "ic_rus_shift_first",
+  "icon-capslock" : "ic_rus_shift_all",
+  "custom-keyboard-mechanics": "keyboard_mechanics_pocket"
+} ]
+----
+
 ## (v2.3+) Кастомизация ядровых констант
 #### Вся механика с файлом аналогична раскладкам (см. выше)
 .keyboard_core.json
 [source,javascript]
 ----
+{
   "time-short-press" : 200,
   "time-double-press" : 400,
   "time-long-press" : 300,
@@ -184,12 +198,28 @@
   "time-wait-gesture-upon-key0-hold" : 1000,
   "gesture-finger-press-radius" : 45,
   "gesture-motion-base-sensitivity" : 48,
-  "gesture-row4-begin-y" : 425,
-  "gesture-row1-begin-y" : 25
+  "gesture-row4-begin-y" : 415,
+  "gesture-row1-begin-y" : 25,
+  "time-vibrate" : 30
+}
 ----
 
 ## (v2.3+) Кастомизация логики клавиатуры 
 #### Вся механика с файлом аналогична раскладкам (см. выше)
+
+### Важно! Для разных раскладок можно сделать свою механику клавиатуры
+----
+{
+  "options-name" : "Pocket Русский",
+  "keyboard-mapping" : "pocket_russian_hw",
+  "icon-lowercase" : "ic_rus_small",
+  "icon-first-shift" : "ic_rus_shift_first",
+  "icon-capslock" : "ic_rus_shift_all",
+  "custom-keyboard-mechanics": "keyboard_mechanics_pocket"
+} ]
+----
+
+
 .keyboard_machanics.json
 [source,javascript]
 ----
@@ -294,12 +324,28 @@
         },
 ----
 
-### key-group-processors
-#### Настройка обработчиков нажатий на кнопки
+### method-needs-key-press-parameter
+#### Это нужно для методов, которые в процессе исполнения используют данные KeyEvent
+
+> Тут фантазировать ничего не надо - если оно было установлено (например для метода ActionSendCharSinglePressNoMeta) в дефолтной keyboard_mechanics значит оно так и должно остаться  
+
+#### Аналогично для custom-key-code и custom-char
+
+### need-update-visual-state
+#### После обработки "тела" функции будет вызван метод изменения иконки клавиатуры (раскладка, alt-режим и пр.)
+
+> Лишний раз эти флаги ставить не следует т.к. обновление экрана - ресурсозатратная операция
+
+### need-update-gesture-visual-state
+#### После обработки "тела" функции будет вызван метод изменения иконки режима жестов (режим жестов по текстовому полю, вертикальный и пр.)
+
+> Лишний раз эти флаги ставить не следует т.к. обновление экрана - ресурсозатратная операция
+
+## key-group-processors - настройка обработчиков нажатий на кнопки
 
 * Настройка keycode-ов
 ** Это массив - который при нажатии кнопки "пробуется" перебором (как только что-то совпало входим в тело)
-** Могут быть KEYCODE-ы из enum
+** Могут быть KEYCODE-ы из https://developer.android.com/reference/android/view/KeyEvent[KeyEvent]
 ----
       "key-codes": [
         "KEYCODE_0"
@@ -320,6 +366,7 @@
 * on-hold-off для отпускания зажатия (используется в режиме зажатие+кнопка)
 * on-long-press для долгого нажатия
 > on-hold-xxx и on-long-press взаимоисключающие события, должно быть что-то одно
+
 #### Грубо говоря есть 2 режима работы хардварной кнопки:
 1. Как мета-кнопка (с возможностью зажатие+другая кнопка). События: on-short-press, on-double-press, on-hold-xxx
 2. Как обычная кнопка буквы-цифры (с возможностью долгого нажатия). События: on-short-press, on-double-press, on-long-press
@@ -385,5 +432,49 @@
 * Все остальные keycode-ы в режиме чтения игнорируются клавиатурой (соответствующие события отправляются в хост-приложение как есть)
 
 ### gesture-processor
-#### Настройки для обработчиков режима жестов по клавиатуре
+#### Настройки для обработчиков режима жестов по клавиатуре (TBD)
 
+## (v2.3+) Кастомизация спец. сервиса (accessibility service)
+#### Вся механика с файлом аналогична раскладкам (см. выше)
+.keyonekb2_as_options.json
+[source,javascript]
+----
+{
+  "search-plugins-enabled": true,
+  "retranslate-keyboard-key-codes": [
+    "KEYCODE_FUNCTION"
+  ],
+  "retraslate-keyboard-meta-key-plus-key-list": [
+    {
+      "meta-key-code": "META_FUNCTION_ON",
+      "key-key-code": "KEYCODE_A"
+    }, {
+      "meta-key-code": "META_FUNCTION_ON",
+      "key-key-code": "KEYCODE_C"
+    }, {
+      "meta-key-code": "META_FUNCTION_ON",
+      "key-key-code": "KEYCODE_V"
+    }, {
+      "meta-key-code": "META_FUNCTION_ON",
+      "key-key-code": "KEYCODE_X"
+    }, {
+      "meta-key-code": "META_FUNCTION_ON",
+      "key-key-code": "KEYCODE_Z"
+    }
+  ]
+}
+----
+
+### search-plugins-enabled (поисковые плагины вкл/выкл)
+
+### retranslate-keyboard-key-codes 
+#### Для кнопок, которые не "ловит" клавиатура, но ловит спец. сервис
+#### Такие события передаются из спец. сервиса в клавиатуру (клавиатура не отличает их от всех других)
+
+> Например speed_key blackberry key2 (KEYCODE_FUNCTION) не ловится клавиатурой или боковая кнопка "287"
+
+### retraslate-keyboard-meta-key-plus-key-list
+#### Ретрансляция из спец. сервиса в клавиатуру события мета_зажатие + кнопка (клавиатура не отличает их от всех других)
+#### Для случая, когда событие мета_зажатие не передается в клавиатуру, но ловится спец. сервисом
+
+> Например мета-состояние speed_key blackberry key2 ("meta-key-code": "META_FUNCTION_ON",) не ловится клавиатурой
