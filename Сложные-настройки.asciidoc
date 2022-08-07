@@ -188,4 +188,202 @@
   "gesture-row1-begin-y" : 25
 ----
 
+## (v2.3+) Кастомизация логики клавиатуры 
+#### Вся механика с файлом аналогична раскладкам (см. выше)
+.keyboard_machanics.json
+[source,javascript]
+----
+      "key-codes": [
+        "KEYCODE_DEL"
+      ],
+      "on-short-press": [
+        {
+          "meta-mode-method-names": [
+            "IsActionBeforeMeta"
+          ],
+          "action-method-name": "ActionTryVibrate"
+        },
+        {
+          "action-method-name": "ActionKeyDownUpDefaultFlags",
+          "custom-key-code": "KEYCODE_DEL"
+        }, {
+          "action-method-name": "ActionTryTurnOffGesturesMode"
+        }, {
+          "action-method-name": "ActionResetDoubleClickGestureState",
+          "need-update-gesture-visual-state": true
+        }, {
+          "meta-mode-method-names": [
+            "MetaIsAltPressed"
+          ],
+          "action-method-name": "ActionDeleteUntilPrevCrLf",
+          "stop-processing-at-success-result": true
+        }, {
+          "meta-mode-method-names": [
+            "MetaIsShiftPressed"
+          ],
+          "action-method-name": "ActionKeyDownUpDefaultFlags",
+          "stop-processing-at-success-result": true,
+          "custom-key-code": "KEYCODE_FORWARD_DEL"
+        }
+      ]
+    }
+----
+
+## Базовые элементы
+### meta-mode-method-names (массив)
+
+----
+{
+          "meta-mode-method-names": [
+            "MetaIsCtrlPressed"
+          ],
+          "action-method-name": "ActionSendCtrlPlusKey",
+          "method-needs-key-press-parameter": true,
+          "stop-processing-at-success-result": true
+        }
+----
+
+* Это нужно чтобы запустить метод в теле при каком-то условии (условиях)
+* Если в массиве несколько методов, то чтобы выполнилось "тело" они оба должны сработать (вернуть true)
+----
+{
+          "meta-mode-method-names": [
+            "MetaIsAltMode", "MetaIsShiftPressed"
+          ],
+          "action-method-name": "ActionSendCharSinglePressSymMode",
+          "method-needs-key-press-parameter": true,
+          "stop-processing-at-success-result": true
+        }
+----
+* Если нужно запустить несколько функций в теле, то запиcь meta-mode-method-names дублируется для каждой функции тела
+----
+{
+          "meta-mode-method-names": [
+            "MetaIsAltMode"
+          ],
+          "action-method-name": "ActionSendCharToInput",
+          "stop-processing-at-success-result": false,
+          "custom-char": "0"
+        }, {
+          "meta-mode-method-names": [
+            "MetaIsAltMode"
+          ],
+          "action-method-name": "ActionTryTurnOffGesturesMode",
+          "need-update-gesture-visual-state": true,
+          "stop-processing-at-success-result": false
+        }
+----
+
+* Важно! Последний метод тела должен быть останавливающим дальнейшее выполнение ("stop-processing-at-success-result": true)
+* Иначе следом будут выполняться все методы из безусловного блока (без meta условий)
+
+### stop-processing-at-success-result
+* Флаг используется для остановки дальнейшего выполнения методов тела
+* Если флаг он не установлен то он по умолчанию false
+
+### IsActionBeforeMeta
+* Это фейк-мета метод, всегда возвращающий true
+* Он нужен, чтобы вызвать какое-то действие перед условными обработчиками мета состояний (т.е. и для случаев без мета состояний)
+----
+      "on-short-press": [
+        {
+          "meta-mode-method-names": [
+            "IsActionBeforeMeta"
+          ],
+          "action-method-name": "ActionTryVibrate"
+        },
+----
+
+### key-group-processors
+#### Настройка обработчиков нажатий на кнопки
+
+* Настройка keycode-ов
+** Это массив - который при нажатии кнопки "пробуется" перебором (как только что-то совпало входим в тело)
+** Могут быть KEYCODE-ы из enum
+----
+      "key-codes": [
+        "KEYCODE_0"
+      ],
+----
+** Либо циферные значения кодов 
+----
+      "key-codes": [
+        "287"
+      ],
+----
+
+> Клавиатура работает по принципу быстрого ввода (т.е. одиночное событие срабатывает и не ждет двойное нажатие или долгое нажатие). Как показала практика: 1. Так работает ощутимо быстрее и юзабильнее 2. Отменить ввод единичного нажатия ни разу не было проблемой
+
+* on-short-press для единичного короткого нажатия
+* on-double-press для двух быстрых коротких нажатий
+* on-hold-on для зажатия (до отпускания) (используется в режиме зажатие+кнопка)
+* on-hold-off для отпускания зажатия (используется в режиме зажатие+кнопка)
+* on-long-press для долгого нажатия
+> on-hold-xxx и on-long-press взаимоисключающие события, должно быть что-то одно
+#### Грубо говоря есть 2 режима работы хардварной кнопки:
+1. Как мета-кнопка (с возможностью зажатие+другая кнопка). События: on-short-press, on-double-press, on-hold-xxx
+2. Как обычная кнопка буквы-цифры (с возможностью долгого нажатия). События: on-short-press, on-double-press, on-long-press
+
+#### Обработчики событий (on-xxx...):
+* Могут применяться условные конструкции (meta-mode-method-names)
+* Все условные конструкции вызываются по порядку
+* Тело (функция) каждого сработавшего условного-мета-метода (вернувшего true) выполняется
+** Когда встретится стоп-флаг (stop-processing-at-success-result) обработка события останавливается
+* Если не было стоп-флага или не было ни одного сработавшего условного-мета-метода
+* То выполняется т.н. безусловный блок
+----
+      "on-short-press": [
+        {
+          "meta-mode-method-names": [
+            "IsActionBeforeMeta"
+          ],
+          "action-method-name": "ActionTryVibrate"
+        },
+        {
+          "action-method-name": "ActionChangeKeyboardLayout",
+          "need-update-visual-state": true,
+          "stop-processing-at-success-result": true
+        }
+----  
+
+
+## Прочие сущности в keyboard_mechanics.json
+
+### on-start-input-actions
+* Действия, выполняющиеся, когда клавиатура попадает в поле ввода
+* Могут применяться условные конструкции (meta-mode-method-names)
+----
+Как правило речь идет о включении того или иного режима и отключении каких-то режимов
+----
+
+### on-finish-input-actions
+* Действия, выполняющиеся, когда клавиатура выходит из поля ввода
+* Могут применяться условные конструкции (meta-mode-method-names)
+----
+Как правило речь идет о сбросе каких-то режимов
+----
+
+### before-send-char-actions
+* Действия, выполняющиеся перед отправкой символа в поле ввода
+* Могут применяться условные конструкции (meta-mode-method-names)
+----
+Пока тут только запуск поискового плагина
+----
+
+### after-send-char-actions
+* Действия, выполняющиеся после отправки символа в поле ввода
+* Могут применяться условные конструкции (meta-mode-method-names)
+----
+Сбросы разных режимов, которые меняются после ввода символа
+----
+
+### view-mode-key-transparency-exclude-key-codes
+* KEYCODE-ы, которые отправляются в клавиатуру даже если мы не находится в поле ввода
+----
+Как правило - это изменение режимов клавиатуры (NAV, язык и пр.)
+----
+* Все остальные keycode-ы в режиме чтения игнорируются клавиатурой (соответствующие события отправляются в хост-приложение как есть)
+
+### gesture-processor
+#### Настройки для обработчиков режима жестов по клавиатуре
 
